@@ -1454,6 +1454,8 @@ Yes, two versions: `tip` changed between the two snapshots. But with `check`, db
 
 ## Chapter 14. Further reading
 
+Wider resources (the dbt Developer Hub, courses) are listed in [`resources/`](resources/).
+
 | Material | Why read it |
 | --- | --- |
 | [Jinja template designer documentation](https://jinja.palletsprojects.com/en/3.1.x/templates/) | The full list of syntax, filters and tests behind Chapter 2 |
