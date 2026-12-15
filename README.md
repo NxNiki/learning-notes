@@ -88,6 +88,16 @@ Goal: build the data side of agents: correct numbers through a semantic layer, r
 | 5 | Project: an evaluation pipeline for the toy BI agent in `ai-engineering/agentic-llm-systems/`: a question set with known answers, a run log (question, SQL, answer, tokens, cost, time), accuracy and cost per run over time, and a test that the agent cannot read rows outside the user's permissions | Evaluation, cost tracking and access control as an ordinary data pipeline | not started |
 | 6 | Project: incremental refresh for the guide's retriever: re-embed only changed documents, remove deleted ones, record where each chunk came from | Keeping retrieval current is change data capture with a vector index at the end; connects to DDIA chapter 11 | not started |
 
+### 4. Engineering practice
+
+Goal: write code that a team can keep changing safely: tests that catch real bugs without breaking on every refactor, code review, and documentation. The testing rules I apply at work (which tests earn their place) draw on chapter 12, so the testing part is read first.
+
+| Order | Material | Why | Status |
+| --- | --- | --- | --- |
+| 1 | Titus Winters, Tom Manshreck, Hyrum Wright (eds.), *Software Engineering at Google* (O'Reilly, 2020; free at [abseil.io/resources/swe-book](https://abseil.io/resources/swe-book)), chapters 11 to 14: "Testing Overview", "Unit Testing", "Test Doubles", "Larger Testing" | Test behaviour through public APIs, one test per behaviour; why brittle tests cost more than they catch; when to use fakes instead of mocks; where unit tests stop and larger tests start | not started |
+| 2 | Same book, chapters 8 to 10: "Style Guides and Rules", "Code Review", "Documentation" | How rules, reviews and docs keep a shared codebase readable | not started |
+| 3 | Same book, chapters 15 and 21 to 24: "Deprecation", "Dependency Management", "Large-Scale Changes", "Continuous Integration", "Continuous Delivery" | Changing and shipping code that many people depend on | optional |
+
 ## Getting started
 
 ```bash
