@@ -8,7 +8,7 @@ Personal study notes on math models, programming, data/ML engineering, AI engine
 .
 ├── math-models/                 statistical and mathematical models
 │   └── hidden-markov-models/    HMM derivations + NumPy implementation
-├── programming/                 languages and tools: sql, git, python, cpp, javascript, docker
+├── programming/                 languages and tools: sql, git, python, cpp, javascript, docker, web APIs
 ├── data-engineering/            data engineering, dbt + Jinja, PySpark, AWS / SageMaker ML
 ├── ai-engineering/              LLM agents, multi-agent systems, RAG and vector search
 ├── algorithms/                  leetcode notebooks (python) and SQL problems
@@ -25,6 +25,8 @@ Personal study notes on math models, programming, data/ML engineering, AI engine
 | Programming | [SQL](programming/sql/) | Mosh course | Course notes |
 | Programming | [Git](programming/git/) | DataCamp course | Course notes |
 | Programming | [Python](programming/python/) | Mosh course | Course notes |
+| Programming | [Python context managers](programming/python/context-managers/) | own notes | Complete |
+| Programming | [Web APIs with FastAPI](programming/web-apis/) | own notes + toy shop API | Complete |
 | Programming | [C++](programming/cpp/) | C++ Primer, Mosh course | Course notes |
 | Programming | [JavaScript](programming/javascript/) | Udemy, Galvanize prep | Course notes |
 | Programming | [Docker](programming/docker/) | Mosh course | Course notes |
