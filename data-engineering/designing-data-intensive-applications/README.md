@@ -19,7 +19,7 @@ Chapter numbers are from the first edition. The order puts the chapters closest 
 | 5 | 10. Batch processing | not started | idempotent daily job (planned) |
 | 6 | 11. Stream processing | not started | change data capture from Postgres (planned) |
 | 7 | 5. Replication | not started | leader and followers with lag (planned) |
-| 8 | 6. Partitioning | not started | – |
+| 8 | 6. Partitioning | [in progress](ch06-partitioning.md): skew and hot spots, partitioning secondary indexes | – |
 | 9 | 7. Transactions | not started | isolation anomalies in two `psql` sessions (planned) |
 | 10 | 8. The trouble with distributed systems | not started | – |
 | 11 | 9. Consistency and consensus | not started | – |
