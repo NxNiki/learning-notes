@@ -110,7 +110,30 @@ bucket 500–999 -> treatment
 
 ### 3.4 Triggering: who goes into the analysis
 
-Assign users when they reach the part of the product that changed (for example, the checkout page), or log that moment, and analyse only those **triggered** users. Users who never saw the change add noise but no signal. The condition for triggering must be the same in both groups: a user in control who *would have* seen the change counts too. Otherwise the groups are no longer comparable.
+Triggering decides **which assigned users go into the analysis**. It does not create a third group: every user is still assigned to control or treatment as usual. A user is *triggered* when they reach the point where control and treatment differ, for example the checkout page when the checkout page changed. Analysing only triggered users removes users who never saw the change: they add noise but no signal.
+
+Analysing all assigned users is not wrong. The result is unbiased, but noisier, so the test needs more users or more time.
+
+**Example.** The checkout page changes. Each group has 100,000 users who open the app; 5,000 per group (5%) reach checkout. In control, 40% of checkout visitors buy (2,000 purchases); in treatment, 44% buy (2,200 purchases).
+
+| Analysis | Control | Treatment | Users per group needed to detect the difference (α = 5%, power 80%) |
+| --- | --- | --- | --- |
+| All assigned users | 2,000 / 100,000 = 2.0% | 2,200 / 100,000 = 2.2% | 80,682 app users |
+| Triggered users only | 2,000 / 5,000 = 40% | 2,200 / 5,000 = 44% | 2,389 checkout visitors, about 47,780 app users at a 5% visit rate |
+
+Both analyses count the same 200 extra purchases. In the all-users analysis, the 95,000 users per group who never reached checkout shrink the effect from +4 points to +0.2 points, and the test needs about 1.7 times as many users. (Computed with the formula of [section 2.2](#22-the-formula-for-a-conversion-rate) on 2026-12-18.) The gain is larger when untriggered users still vary a lot on the metric, for example revenue from all parts of the app.
+
+**The trigger condition must be the same in both groups.** Log "user reached the checkout page" for control users too: they saw the old page, but they reached the place where the change would have appeared. Two common mistakes:
+
+- **Triggering only where the new element appears**, for example "new banner shown". Control has no banner and so no trigger events, and the analysis ends up comparing triggered treatment users with all control users.
+- **A trigger the change can affect**, for example "clicked the new button", or "reached checkout" when the change is on the page *before* checkout. The change then decides who is counted: if the new design sends more casual users to checkout, the treatment's triggered users differ from control's for that reason alone. The trigger must happen before the change can influence the user.
+
+**In practice:** assignment is unchanged (every user gets a group from the rule in [section 3.7](#37-the-assignment-rule-as-an-agreement-between-teams)). The trigger is the exposure event, logged for both groups with the user's group, and the analysis filters on that event.
+
+**Report two numbers:**
+
+- **Triggered effect** (+4 points among checkout visitors): whether the change works.
+- **Diluted effect** (triggered effect × share of users triggered: +4 points × 5% = +0.2 points): the impact on the whole product, for a business case.
 
 ### 3.5 Splitting by the last digits of the user ID vs. hashing
 
