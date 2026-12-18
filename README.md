@@ -10,9 +10,11 @@ Personal study notes on math models, programming, data/ML engineering, AI engine
 │   └── hidden-markov-models/    HMM derivations + NumPy implementation
 ├── programming/                 languages and tools: sql, git, python, cpp, javascript, docker, web APIs
 ├── data-engineering/            data engineering, dbt + Jinja, PySpark, AWS / SageMaker ML
+├── data-science/                statistics and experimentation: A/B testing
 ├── ai-engineering/              LLM agents, multi-agent systems, RAG and vector search
 ├── algorithms/                  leetcode notebooks (python) and SQL problems
 ├── papers/                      journal-club notes
+├── interview-prep/              interview guides by role: data science
 ├── _templates/                  template for new topics
 └── requirements.txt
 ```
@@ -35,9 +37,11 @@ Personal study notes on math models, programming, data/ML engineering, AI engine
 | Data engineering | [PySpark](data-engineering/pyspark/) | Udemy, Databricks | Course notes |
 | Data engineering | [Designing Data-Intensive Applications](data-engineering/designing-data-intensive-applications/) | Kleppmann, own notes + toy projects | In progress |
 | Data engineering | [AWS and SageMaker ML](data-engineering/aws-ml/) | Udemy, Udacity | Course notes |
+| Data science | [A/B testing basics](data-science/ab-testing/) | own notes, with worked examples | Notes written; no code yet |
 | AI engineering | [Agentic systems with LLMs](ai-engineering/agentic-llm-systems/) | own guide + toy agentic BI system | Complete |
 | Algorithms | [LeetCode](algorithms/leetcode/) | own solutions | Ongoing |
 | Papers | [Journal club](papers/) | own notes | Ongoing |
+| Interview prep | [Data scientist](interview-prep/data-science/) | own guide | Guide written; prep not started |
 
 ## Books
 
