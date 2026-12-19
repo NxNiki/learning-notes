@@ -351,7 +351,30 @@ A holdout measures the total. In January, 5% of users are picked with the hash r
 
 The three launches together added 1.2 points, far less than the three tests suggested. Costs: the 5% miss the improvements; test groups are slightly smaller; and the holdout ages, so most teams start a new one once or twice a year.
 
-### 5.4 Tests running at the same time
+### 5.4 Running tests one after another
+
+A common pattern: test A (control) against B in November, decide, then test C against D in December, with users re-randomized for the December test.
+
+**The December comparison stays fair.** With a fresh split, the users who had B in November are spread evenly over C and D. Whatever B left behind affects both December groups equally and cancels out when C is compared with D. Carry-over from November can still cause three problems:
+
+1. **More noise.** Leftover differences between users make the December metrics more variable, so the test needs a little more data to show the same effect.
+2. **Different effects for different users.** D may work differently for users who had B than for users who had A, so the December result is an average over a mix in which half the users had B. Check D − C separately within the November A users and the November B users (step 3 of [section 5.2](#52-what-to-do), example in [section 5.3](#53-worked-example-two-tests-on-the-same-feature)).
+3. **A result for a mix that won't last.** If B was not launched, its leftover effect fades, so the December result partly describes users who will soon behave differently. Waiting until the November gap closes, or reading the two November groups separately, deals with this.
+
+**Change one thing per test.** Control is the current default; treatment is the default plus one change. Then the result says what that one change does.
+
+- If C and D are both new versions and neither is the current default, the test shows which of the two is better, but not whether either beats the default. Include the default as control in an A/B/n test (one control, several treatments, each with its own group).
+- If one treatment changes several things at once (for example, new level difficulty *and* new rewards), a win shows that the package works, but not which part helped.
+- To test two changes that may interact, run them at the same time as a **2 × 2 factorial design**: each user gets an independent split for each change, giving four groups (neither change, change 1 only, change 2 only, both). One test period measures each change and whether they work together. The cost: each group gets a quarter of the users, and detecting the interaction itself needs much more data than detecting either change.
+
+**Recommended sequence:**
+
+1. November: default (A) against B, one change, fresh split. Decide whether to launch B.
+2. Before December, if B was a sticky change: plot the November groups day by day until their gap closes ([section 5.2](#52-what-to-do)).
+3. December: the new default (B if launched, otherwise A) against D, one change, fresh split.
+4. In the December analysis: check D's effect separately for the November A and November B users.
+
+### 5.5 Tests running at the same time
 
 Users are usually in several tests at once. With independent salts, the tests' groups are spread evenly over each other, so each test's effect is measured fairly on average. Interactions (test A's change only works with test B's) are rare. When two tests change the same part of the product, make them mutually exclusive: put them in one **layer**, a set of buckets where each user is in at most one of the tests. Google described this design in its overlapping experiment infrastructure paper (see the resources).
 
