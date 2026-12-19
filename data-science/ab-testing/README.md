@@ -29,6 +29,27 @@ Users are split at random into a **control** group (the current product) and a *
 | Minimum detectable effect (MDE) | The smallest effect the test is sized to detect. Smaller effects may exist but will usually be missed |
 | Sample ratio mismatch (SRM) | The groups' sizes differ from the planned split by more than chance allows |
 
+**Abbreviations used in these notes**
+
+| Abbreviation | Full name | Meaning |
+| --- | --- | --- |
+| A/B test | Test of version A against version B | Control (A) against treatment (B); A/B/n has more than one treatment |
+| A/A test | Test of version A against itself | Both groups get the same product; checks the testing system ([section 6](#6-aa-tests)) |
+| MDE | Minimum detectable effect | The smallest effect a test is sized to detect ([section 2](#2-sample-size)) |
+| SRM | Sample ratio mismatch | Group sizes differ from the planned split by more than chance ([section 4](#4-checking-the-groups-sample-ratio-mismatch)) |
+| CUPED | Controlled-experiment Using Pre-Experiment Data | Reduces variance by adjusting each user's metric with the same metric from before the test (Deng et al., 2013) |
+| CI | Confidence interval | The range of effects consistent with the data, at a stated confidence level such as 95% |
+| QA | Quality assurance | Testers who check a feature before or during a release |
+| MD5 | Message-Digest algorithm 5 | A standard hash function; used here only to spread users evenly, not for security |
+| UTF-8 | Unicode Transformation Format, 8-bit | The standard way to turn text into bytes |
+| ExP, XP | Experimentation Platform | Microsoft's (ExP), Netflix's and Uber's (XP) internal experimentation systems |
+| ERF | Experiment Reporting Framework | Airbnb's experiment analysis system |
+| T-REX | Targeting, Ramping and Experimentation | LinkedIn's experimentation platform (XLNT is an older LinkedIn platform name; the sources seen give no expansion) |
+| KDD | ACM SIGKDD Conference on Knowledge Discovery and Data Mining | Conference where many experimentation papers appear |
+| WSDM | ACM International Conference on Web Search and Data Mining | Conference |
+| ICSE | International Conference on Software Engineering | Conference |
+| ICSA | IEEE International Conference on Software Architecture | Conference |
+
 ## 2. Sample size
 
 ### 2.1 What it depends on
@@ -70,7 +91,7 @@ Duration = (users per group × number of groups) / eligible users per day. For t
 
 Round up to **whole weeks**, at least one and usually two. Users behave differently on weekdays and weekends, so a test that stops mid-week compares an uneven mix of days. Decide the duration before the test starts and do not stop early when the result looks good (see [section 7](#7-reading-the-result)).
 
-If the duration comes out far too long, the options are: accept a larger MDE, choose a more sensitive metric (for example "added to cart" instead of "purchased"), reduce variance with pre-experiment data (CUPED, see the resources), or send more traffic to the test.
+If the duration comes out far too long, the options are: accept a larger minimum detectable effect (MDE), choose a more sensitive metric (for example "added to cart" instead of "purchased"), reduce variance with pre-experiment data (CUPED, Controlled-experiment Using Pre-Experiment Data; see the resources), or send more traffic to the test.
 
 ### 2.5 Analysis unit vs. randomization unit
 
@@ -97,7 +118,7 @@ bucket 500–999 -> treatment
 - The same user and experiment always give the same bucket, so assignment is stable without a lookup table.
 - Including `experiment_id` in the hashed text (the *salt*) gives every experiment a fresh, independent split. Hashing only `user_id` would put the same users in treatment for every experiment, which causes the carry-over problems of [section 5](#5-users-from-earlier-tests).
 - 1,000 buckets allow uneven splits and gradual ramp-up: 1% → 5% → 50% of users, by giving treatment more buckets over time. Analyse only the period at the final split, or each period separately.
-- Use a well-mixed hash (for example MD5 or MurmurHash), not a language's built-in `hash()`, which may differ between processes or versions.
+- Use a well-mixed hash (for example MD5, the Message-Digest algorithm 5, or MurmurHash), not a language's built-in `hash()`, which may differ between processes or versions.
 
 ### 3.3 Choosing the unit
 
@@ -206,7 +227,7 @@ MOD(STRTOL(LEFT(MD5('checkout_test_2026_12:' || user_id::varchar), 8), 16), 100)
 
 **Other details to agree on:**
 
-- **Forced groups for QA:** log overrides with a flag and exclude them from the analysis.
+- **Forced groups for quality assurance (QA) testers:** log overrides with a flag and exclude them from the analysis.
 - **Ramp-up:** only widen the treatment's bucket range (for example 0–9, then 0–49), never move users between groups, and record each change with its time.
 
 ### 3.8 Log the served group; recompute only to check
@@ -228,7 +249,7 @@ Before looking at any metric, compare the number of users in each group with the
 \chi^2 = \frac{(a - e)^2}{e} + \frac{(b - e)^2}{e}, \qquad e = \frac{a+b}{2}
 ```
 
-with 1 degree of freedom. A common rule is to treat **p < 0.001** as a sample ratio mismatch. The threshold is strict because the check runs on every test.
+with 1 degree of freedom. A common rule is to treat **p < 0.001** as a sample ratio mismatch (SRM). The threshold is strict because the check runs on every test.
 
 ### 4.2 Worked examples
 
@@ -262,10 +283,31 @@ A test can change users' behaviour after it ends. Users who saw a frustrating tr
 
 ### 5.2 What to do
 
-- **Re-randomize for each experiment.** With the experiment ID in the hash ([section 3.2](#32-deterministic-hashing)), each test gets a fresh split, so earlier treatment users are spread evenly over the new groups. This is the main defence and the reason not to reuse a fixed "treatment population".
-- **Check pre-experiment balance.** Compare the groups' key metrics in the weeks *before* the test started. They should differ only by chance. An imbalance means the groups started out different. Pre-experiment data can also reduce variance (CUPED).
-- **Wait, or exclude, after a strong test.** If an earlier test on the same feature had a large effect, wait a few weeks, or exclude its treatment users, or record their earlier group and check the result within each subgroup.
-- **Iterating on the same idea** (version 2 of the same treatment): re-randomize anyway. Comparing version 2 only against users who already saw version 1 measures familiarity, not the design.
+Re-randomizing each test is the standard practice; a fixed waiting period for everyone is needed only in a few cases, and its length should be measured, not guessed.
+
+1. **Re-randomize for each experiment.** With the experiment ID in the hash ([section 3.2](#32-deterministic-hashing)), each test gets a fresh split, so the earlier test's control and treatment users are spread evenly over the new groups, and any leftover effect lands equally on both sides. This is the main defence and the reason not to reuse a fixed "treatment population". Without it (for example, groups from fixed user ID digits), the earlier treatment users become the new treatment users, and no waiting period fully fixes that.
+2. **Check that the earlier groups are evenly spread.** Cross-tabulate the new groups against the earlier test's groups. Each new group should hold the same share of earlier-treatment users (a chi-squared test, as in [section 4](#4-checking-the-groups-sample-ratio-mismatch)). Also compare the new groups' key metrics in the weeks *before* the new test started: they should differ only by chance.
+3. **Record each user's earlier group and use it in the analysis.**
+   - As a check: estimate the new effect separately for earlier-control and earlier-treatment users. Similar estimates mean the earlier test doesn't matter for this one. Very different estimates mean the two changes interact, which needs to be understood before launching.
+   - To reduce noise: add the earlier group as a covariate (an extra variable in the regression), so the leftover effect explains part of the variation between users instead of adding noise. Pre-experiment metrics can be used the same way (CUPED).
+
+**When a waiting period is worth it.** Usually all three of these hold:
+
+- the earlier change was "sticky": it changed habits or users' state (pricing, rewards or balances, notification frequency, onboarding);
+- the new test changes the same feature or moves the same metric;
+- you need the effect on users who never saw the earlier change, because that is the population after launch.
+
+Measure the length: after the earlier test ends, plot its treatment group's metric against its control group's, day by day. When the gap has closed, the leftover effect is gone. That may take three days or five weeks.
+
+**Cheaper alternatives to a waiting period for everyone:**
+
+- **Exclude only the earlier test's treatment users.** Works well when that treatment group was small, for example a 10% split.
+- **Keep a long-term holdout:** a small group, for example 5% of users, excluded from all tests. It gives an unaffected baseline at any time.
+
+**Other cases:**
+
+- **The earlier test's winner was launched to everyone:** every user now has the new default, so there are no earlier groups left to unbalance the new test. Only a short novelty effect may remain.
+- **Version 2 of the same change:** re-randomize anyway, and check the result separately for users who saw version 1 (step 3). Comparing version 2 only against users who already saw version 1 measures familiarity, not the design.
 
 ### 5.3 Tests running at the same time
 
@@ -296,7 +338,7 @@ You don't need live traffic to repeat an A/A test many times. Take a past period
 ## 7. Reading the result
 
 - **Check first, in this order:** SRM, data quality, then pre-experiment balance. Only then look at the metrics.
-- **Two proportions:** a z-test on the difference, with a confidence interval. Report the interval, for example "+0.4 points (95% CI +0.1 to +0.7)", not only the p-value.
+- **Two proportions:** a z-test on the difference, with a confidence interval. Report the interval, for example "+0.4 points, 95% confidence interval (CI) +0.1 to +0.7", not only the p-value.
 - **No peeking.** Checking the p-value every day and stopping the first time it drops below 0.05 makes the real false-positive rate far higher than 5%. Either fix the duration in advance, or use a sequential method designed for repeated looks.
 - **Many metrics, many segments.** Testing 20 metrics or segments at α = 5% gives about one false positive by chance. Name the primary metric before the test, and treat surprising segment results as ideas for a new test, not conclusions.
 - **Significant vs. worth it.** A tiny effect can be significant with millions of users. Decide in advance the smallest effect worth launching for.
@@ -348,14 +390,14 @@ How large companies built their experimentation platforms, and one open-source p
 
 **Overall platform design**
 
-- **Microsoft ExP:** ["The Anatomy of a Large-Scale Experimentation Platform"](https://www.microsoft.com/en-us/research/?p=683232) (IEEE ICSA 2018). Four parts: a portal where tests are set up, a service that serves the groups, log processing, and analysis; used from Bing to mobile apps and Windows. Also a post on [how the infrastructure changed over time](https://www.microsoft.com/en-us/research/articles/a-b-testing-infrastructure-changes-at-microsoft-exp/) and the team's [article index](https://www.microsoft.com/en-us/research/group/experimentation-platform-exp/articles/), with posts on sample ratio mismatch and variance reduction.
+- **Microsoft ExP** (Experimentation Platform): ["The Anatomy of a Large-Scale Experimentation Platform"](https://www.microsoft.com/en-us/research/?p=683232) (IEEE ICSA 2018). Four parts: a portal where tests are set up, a service that serves the groups, log processing, and analysis; used from Bing to mobile apps and Windows. Also a post on [how the infrastructure changed over time](https://www.microsoft.com/en-us/research/articles/a-b-testing-infrastructure-changes-at-microsoft-exp/) and the team's [article index](https://www.microsoft.com/en-us/research/group/experimentation-platform-exp/articles/), with posts on sample ratio mismatch and variance reduction.
 - **LinkedIn T-REX** (Targeting, Ramping and Experimentation): a 2020 blog series on its history, starting with [the prehistory post](https://engineering.linkedin.com/blog/2020/our-evolution-towards-t-rex--the-prehistory-of-experimentation-i). A post on [making the engine 20x faster](https://engineering.linkedin.com/blog/2020/making-the-linkedin-experimentation-engine-20x-faster) reports about 35,000 experiments running at the same time and up to 23 trillion assignments a day. [XLNT](https://engineering.linkedin.com/ab-testing/xlnt-platform-driving-ab-testing-linkedin) is the name used in older posts (2015–2017); how XLNT and T-REX relate was not visible in the search results.
-- **Netflix XP:** ["Engineering for a Science-Centric Experimentation Platform"](https://ar5iv.arxiv.org/html/1910.03878) (ICSE 2020), a design built on trustworthiness, scalability and inclusivity; and the [Netflix research page on experimentation](https://research.netflix.com/research-area/experimentation-and-causal-inference). The Netflix tech blog also has a two-part series, "Sequential A/B Testing Keeps the World Streaming Netflix", on checking results safely while a test runs (no link or date found).
+- **Netflix XP** (Experimentation Platform): ["Engineering for a Science-Centric Experimentation Platform"](https://ar5iv.arxiv.org/html/1910.03878) (ICSE 2020), a design built on trustworthiness, scalability and inclusivity; and the [Netflix research page on experimentation](https://research.netflix.com/research-area/experimentation-and-causal-inference). The Netflix tech blog also has a two-part series, "Sequential A/B Testing Keeps the World Streaming Netflix", on checking results safely while a test runs (no link or date found).
 
 **The analysis side** (closest to data engineering work)
 
 - **Airbnb ERF** (Experiment Reporting Framework): [the original post](https://medium.com/airbnb-engineering/experiment-reporting-framework-4e3fcd29e6c0) and [a later post](https://medium.com/airbnb-engineering/experiment-reporting-framework-f3faca569e0c). ERF started as a daily batch job, was rewritten in Python to run on Airflow, and precomputes about 50 breakdowns per metric.
-- **Uber XP:** ["XP"](https://www.uber.com/blog/xp/) and ["Under the Hood of Uber's Experimentation Platform"](https://www.uber.com/blog/experimentation-platform/). Over 1,000 experiments running at any time; Welch's t-test is the default for continuous metrics; a recommendation engine helps users find metrics among more than 1,000.
+- **Uber XP** (Experimentation Platform): ["XP"](https://www.uber.com/blog/xp/) and ["Under the Hood of Uber's Experimentation Platform"](https://www.uber.com/blog/experimentation-platform/). Over 1,000 experiments running at any time; Welch's t-test is the default for continuous metrics; a recommendation engine helps users find metrics among more than 1,000.
 
 **A platform to adopt instead of building one**
 
