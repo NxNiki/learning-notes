@@ -216,7 +216,7 @@ Recomputing the bucket in the analytics database shows which group a user *shoul
 - The backend logs the group with every exposure event, and the analysis uses the **logged group** as the record.
 - A daily check recomputes the bucket for each logged exposure and compares it with the logged group. Any mismatch is a bug to fix before reading results.
 
-A dedicated assignment service (one network call per request) gives one place for the rule, forced groups, ramp-up and mutually exclusive tests. But it adds latency and a dependency: if it is down and the backend falls back to control, group sizes no longer match the planned split. It becomes worth it only when many services and apps run many tests at once. Before building one, compare existing experimentation platforms (for example GrowthBook, Statsig, Eppo, LaunchDarkly; named from general knowledge, not evaluated). Most work like the shared function: a library in the backend assigns groups locally from downloaded settings and sends exposure events.
+A dedicated assignment service (one network call per request) gives one place for the rule, forced groups, ramp-up and mutually exclusive tests. But it adds latency and a dependency: if it is down and the backend falls back to control, group sizes no longer match the planned split. It becomes worth it only when many services and apps run many tests at once. Before building one, compare existing experimentation platforms (for example GrowthBook, Statsig, Eppo, LaunchDarkly; named from general knowledge, not evaluated), and read how large companies built theirs ([section 9.1](#91-experimentation-platforms)). Most work like the shared function: a library in the backend assigns groups locally from downloaded settings and sends exposure events.
 
 ## 4. Checking the groups: sample ratio mismatch
 
@@ -330,7 +330,33 @@ Chosen from general knowledge; the titles and authors are well known, but I didn
 | Evan Miller, [Sample size calculator](https://www.evanmiller.org/ab-testing/sample-size.html) | Sample size for conversion rates | Checking your own calculations ([section 2](#2-sample-size)) |
 | Evan Miller, ["How Not To Run an A/B Test"](https://www.evanmiller.org/how-not-to-run-an-ab-test.html) (2010) | Why peeking inflates false positives | A short read for [section 7](#7-reading-the-result) |
 | Fabijan et al., "Diagnosing Sample Ratio Mismatch in Online Controlled Experiments" (KDD 2019) | Causes of SRM found at Microsoft and others, and how to diagnose them | [Section 4](#4-checking-the-groups-sample-ratio-mismatch) |
-| Tang et al., "Overlapping Experiment Infrastructure: More, Better, Faster Experimentation" (KDD 2010, Google) | Layers, salting and running many tests at once | [Sections 3 and 5](#3-putting-users-into-groups) |
+| Tang et al., ["Overlapping Experiment Infrastructure: More, Better, Faster Experimentation"](https://research.google/pubs/overlapping-experiment-infrastructure-more-better-faster-experimentation/) (KDD 2010, Google) | Layers, salting and running many tests at once | [Sections 3 and 5](#3-putting-users-into-groups) |
 | Kohavi et al., "Trustworthy Online Controlled Experiments: Five Puzzling Outcomes Explained" (KDD 2012) | Real cases, including carry-over effects between tests | [Section 5](#5-users-from-earlier-tests) |
 | Deng et al., "Improving the Sensitivity of Online Controlled Experiments by Utilizing Pre-Experiment Data" (WSDM 2013) | CUPED: less variance, so shorter tests | [Section 2.4](#24-from-users-to-duration) |
 | Kohavi et al., "Seven Rules of Thumb for Web Site Experimenters" (KDD 2014) | Practical lessons from thousands of tests | After the basics |
+
+### 9.1 Experimentation platforms
+
+How large companies built their experimentation platforms, and one open-source platform. Found by web search on 2026-12-18; only abstracts and search snippets were read, not the full papers or posts. "What it covers" below is from those snippets.
+
+**Suggested order:** Google's paper, then LinkedIn's variant assignment post, then Microsoft's "Anatomy" paper; then Airbnb ERF if building the analysis on Airflow and Redshift, or GrowthBook if adopting a platform instead of building one.
+
+**Assigning users to groups** (relates to [section 3](#3-putting-users-into-groups))
+
+- **Google:** ["Overlapping Experiment Infrastructure: More, Better, Faster Experimentation"](https://research.google/pubs/overlapping-experiment-infrastructure-more-better-faster-experimentation/) (KDD 2010; authors listed as Diane Tang, Ashish Agarwal, Deirdre O'Brien, Mike Meyer), and a [2011 Google Research blog post](https://research.google/blog/overlapping-experiment-infrastructure-more-better-faster-experimentation/) about it. Traffic is split into *layers*; each layer splits users independently, so one user or search request can be in several experiments at once. The original description of running many tests at the same time without interference.
+- **LinkedIn:** ["A/B testing variant assignment"](https://engineering.linkedin.com/blog/2020/a-b-testing-variant-assignment) (2020 blog post). Only the title was seen; from the title, it covers how users are put into groups.
+
+**Overall platform design**
+
+- **Microsoft ExP:** ["The Anatomy of a Large-Scale Experimentation Platform"](https://www.microsoft.com/en-us/research/?p=683232) (IEEE ICSA 2018). Four parts: a portal where tests are set up, a service that serves the groups, log processing, and analysis; used from Bing to mobile apps and Windows. Also a post on [how the infrastructure changed over time](https://www.microsoft.com/en-us/research/articles/a-b-testing-infrastructure-changes-at-microsoft-exp/) and the team's [article index](https://www.microsoft.com/en-us/research/group/experimentation-platform-exp/articles/), with posts on sample ratio mismatch and variance reduction.
+- **LinkedIn T-REX** (Targeting, Ramping and Experimentation): a 2020 blog series on its history, starting with [the prehistory post](https://engineering.linkedin.com/blog/2020/our-evolution-towards-t-rex--the-prehistory-of-experimentation-i). A post on [making the engine 20x faster](https://engineering.linkedin.com/blog/2020/making-the-linkedin-experimentation-engine-20x-faster) reports about 35,000 experiments running at the same time and up to 23 trillion assignments a day. [XLNT](https://engineering.linkedin.com/ab-testing/xlnt-platform-driving-ab-testing-linkedin) is the name used in older posts (2015–2017); how XLNT and T-REX relate was not visible in the search results.
+- **Netflix XP:** ["Engineering for a Science-Centric Experimentation Platform"](https://ar5iv.arxiv.org/html/1910.03878) (ICSE 2020), a design built on trustworthiness, scalability and inclusivity; and the [Netflix research page on experimentation](https://research.netflix.com/research-area/experimentation-and-causal-inference). The Netflix tech blog also has a two-part series, "Sequential A/B Testing Keeps the World Streaming Netflix", on checking results safely while a test runs (no link or date found).
+
+**The analysis side** (closest to data engineering work)
+
+- **Airbnb ERF** (Experiment Reporting Framework): [the original post](https://medium.com/airbnb-engineering/experiment-reporting-framework-4e3fcd29e6c0) and [a later post](https://medium.com/airbnb-engineering/experiment-reporting-framework-f3faca569e0c). ERF started as a daily batch job, was rewritten in Python to run on Airflow, and precomputes about 50 breakdowns per metric.
+- **Uber XP:** ["XP"](https://www.uber.com/blog/xp/) and ["Under the Hood of Uber's Experimentation Platform"](https://www.uber.com/blog/experimentation-platform/). Over 1,000 experiments running at any time; Welch's t-test is the default for continuous metrics; a recommendation engine helps users find metrics among more than 1,000.
+
+**A platform to adopt instead of building one**
+
+- **GrowthBook** (open source): [docs overview](https://docs.growthbook.io/overview), [quick start](https://docs.growthbook.io/quick-start), [warehouse-native page](https://www.growthbook.io/platform/warehouse-native). Libraries for each language assign groups inside the backend from settings downloaded as a JSON file (no network call per request), and the analysis runs as SQL against the data warehouse; Redshift is listed as supported. The free Starter plan includes unlimited feature flags and experiments. Most of these claims come from GrowthBook's own pages.
