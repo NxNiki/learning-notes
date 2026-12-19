@@ -290,6 +290,7 @@ Re-randomizing each test is the standard practice; a fixed waiting period for ev
 3. **Record each user's earlier group and use it in the analysis.**
    - As a check: estimate the new effect separately for earlier-control and earlier-treatment users. Similar estimates mean the earlier test doesn't matter for this one. Very different estimates mean the two changes interact, which needs to be understood before launching.
    - To reduce noise: add the earlier group as a covariate (an extra variable in the regression), so the leftover effect explains part of the variation between users instead of adding noise. Pre-experiment metrics can be used the same way (CUPED).
+   - A worked example is in [section 5.3](#53-worked-example-two-tests-on-the-same-feature).
 
 **When a waiting period is worth it.** Usually all three of these hold:
 
@@ -302,14 +303,55 @@ Measure the length: after the earlier test ends, plot its treatment group's metr
 **Cheaper alternatives to a waiting period for everyone:**
 
 - **Exclude only the earlier test's treatment users.** Works well when that treatment group was small, for example a 10% split.
-- **Keep a long-term holdout:** a small group, for example 5% of users, excluded from all tests. It gives an unaffected baseline at any time.
+- **Keep a long-term holdout:** a small group, for example 5% of users, excluded from all tests. It gives an unaffected baseline at any time (example in [section 5.3](#53-worked-example-two-tests-on-the-same-feature)).
 
 **Other cases:**
 
 - **The earlier test's winner was launched to everyone:** every user now has the new default, so there are no earlier groups left to unbalance the new test. Only a short novelty effect may remain.
 - **Version 2 of the same change:** re-randomize anyway, and check the result separately for users who saw version 1 (step 3). Comparing version 2 only against users who already saw version 1 measures familiarity, not the design.
 
-### 5.3 Tests running at the same time
+### 5.3 Worked example: two tests on the same feature
+
+The numbers in this example are made up to show the method.
+
+**Setup.** A puzzle game runs two tests one after the other:
+
+- **Test 1 (November):** the daily login reward. Control gets the default 50 coins a day; treatment gets 100 coins. Coins buy boosters that help pass hard levels. Users are split 50/50.
+- **Test 2 (December):** the difficulty of levels 20–40. Control keeps the default levels; treatment gets easier versions. Users get a fresh split (a new experiment name in the hash).
+
+The November reward is a sticky change: November treatment users still have extra coins in December. Because the December split is independent of November's, every December user falls into one of four kinds:
+
+| | December control (default levels) | December treatment (easier levels) |
+| --- | --- | --- |
+| November control (50 coins a day) | kind 1 | kind 2 |
+| November treatment (100 coins a day, extra coins left) | kind 3 | kind 4 |
+
+**Checking the new effect within each earlier group** (step 3 of [section 5.2](#52-what-to-do)). The usual analysis compares the whole December treatment column with the whole December control column. The check makes the same comparison within each row. Levels completed per user in December:
+
+| Users | December control | December treatment | Effect of easier levels |
+| --- | --- | --- | --- |
+| November control | 100 | 110 | +10 |
+| November treatment | 120 | 122 | +2 |
+| All users (the usual analysis) | 110 | 116 | +6 |
+
+Easier levels help users who had the normal reward (+10) much more than users who still have extra coins for boosters (+2): those users were already getting past the hard levels. The overall +6 is a mix that describes neither kind of user. Which number to expect after launch depends on what future users look like:
+
+- If the 100-coin reward was **not** launched, future users resemble the November control row: expect about +10, so the overall +6 understates the effect.
+- If the 100-coin reward **was** launched to everyone, future users resemble the November treatment row: expect about +2, so the overall +6 overstates it.
+- If the two rows had shown similar effects (say +6 and +7), the November test would not matter, and the overall number would be the one to use.
+
+**A long-term holdout.** Each test compares a change with the *current* default, and the default keeps changing. Suppose the game launches new level designs in February, April and June, and each test showed +2% retention. That does not prove retention is now about 6% higher than in January: effects may not add up, short-term effects may fade, and one change may cancel part of another.
+
+A holdout measures the total. In January, 5% of users are picked with the hash rule under its own name (for example `levels_holdout_2027`). They keep the January levels whatever is launched later, and are excluded from every test on levels. The other 95% get every launch and take part in tests as usual. In July:
+
+| Group | 30-day retention in July |
+| --- | --- |
+| Holdout (January levels) | 40.0% |
+| Everyone else (all launched changes) | 41.2% |
+
+The three launches together added 1.2 points, far less than the three tests suggested. Costs: the 5% miss the improvements; test groups are slightly smaller; and the holdout ages, so most teams start a new one once or twice a year.
+
+### 5.4 Tests running at the same time
 
 Users are usually in several tests at once. With independent salts, the tests' groups are spread evenly over each other, so each test's effect is measured fairly on average. Interactions (test A's change only works with test B's) are rare. When two tests change the same part of the product, make them mutually exclusive: put them in one **layer**, a set of buckets where each user is in at most one of the tests. Google described this design in its overlapping experiment infrastructure paper (see the resources).
 
